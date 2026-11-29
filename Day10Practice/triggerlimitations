@@ -1,0 +1,9 @@
+MySQL Trigger Limitations:
+
+MySQL does not support INSTEAD OF triggers. It supports BEFORE and AFTER triggers for tables.
+
+A BEFORE UPDATE trigger checks the new savings-account balance before the update. If the balance would be negative, SIGNAL raises an error and blocks the update.
+
+A CHECK constraint also enforces the rule that a SAVINGS account balance must be zero or greater. The constraint applies to INSERT and UPDATE operations.
+
+The BEFORE UPDATE trigger provides the requested trigger-based protection. The CHECK constraint provides an additional declarative rule.
