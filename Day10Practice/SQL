@@ -1,0 +1,217 @@
+
+CREATE DATABASE BankGuard;
+USE BankGuard;
+
+-- 1. CREATE TABLES
+
+CREATE TABLE accounts (
+    account_id INT PRIMARY KEY,
+    account_holder VARCHAR(50),
+    account_type VARCHAR(20),
+    balance DECIMAL(10,2),
+    last_txn_date DATE,
+
+    CHECK (account_type <> 'SAVINGS' OR balance >= 0)
+);
+
+CREATE TABLE account_transaction (
+    txn_id INT PRIMARY KEY AUTO_INCREMENT,
+    account_id INT,
+    txn_amount DECIMAL(10,2),
+    txn_type VARCHAR(20),
+    txn_date DATE,
+
+    FOREIGN KEY (account_id) REFERENCES accounts(account_id)
+);
+
+CREATE TABLE audit_log (
+    audit_id INT PRIMARY KEY AUTO_INCREMENT,
+    txn_id INT,
+    action_type VARCHAR(20),
+    old_amount DECIMAL(10,2),
+    new_amount DECIMAL(10,2),
+    action_date DATETIME
+);
+
+
+-- INSERT SAMPLE DATA
+
+INSERT INTO accounts VALUES
+(1, 'Arun', 'SAVINGS', 1000, NULL),
+(2, 'Bala', 'SAVINGS', 1000, NULL),
+(3, 'Charan', 'SAVINGS', 100, NULL),
+(4, 'Deepak', 'CURRENT', 1000, NULL),
+(5, 'Elan', 'SAVINGS', 1000, NULL);
+
+
+-- TASK 1: AFTER INSERT TRIGGER
+
+DELIMITER //
+
+CREATE TRIGGER after_insert_transaction
+AFTER INSERT ON account_transaction
+FOR EACH ROW
+BEGIN
+
+    INSERT INTO audit_log
+    (txn_id, action_type, old_amount, new_amount, action_date)
+    VALUES
+    (NEW.txn_id, 'INSERT', NULL, NEW.txn_amount, NOW());
+
+    UPDATE accounts
+    SET last_txn_date = (
+        SELECT MAX(txn_date)
+        FROM account_transaction
+        WHERE account_id = NEW.account_id
+    )
+    WHERE account_id = NEW.account_id;
+
+END //
+
+
+-- TASK 1: AFTER UPDATE TRIGGER
+
+CREATE TRIGGER after_update_transaction
+AFTER UPDATE ON account_transaction
+FOR EACH ROW
+BEGIN
+
+    INSERT INTO audit_log
+    (txn_id, action_type, old_amount, new_amount, action_date)
+    VALUES
+    (NEW.txn_id, 'UPDATE', OLD.txn_amount, NEW.txn_amount, NOW());
+
+    UPDATE accounts
+    SET last_txn_date = (
+        SELECT MAX(txn_date)
+        FROM account_transaction
+        WHERE account_id = NEW.account_id
+    )
+    WHERE account_id = NEW.account_id;
+
+    IF OLD.account_id <> NEW.account_id THEN
+
+        UPDATE accounts
+        SET last_txn_date = (
+            SELECT MAX(txn_date)
+            FROM account_transaction
+            WHERE account_id = OLD.account_id
+        )
+        WHERE account_id = OLD.account_id;
+
+    END IF;
+
+END //
+
+
+-- TASK 1: AFTER DELETE TRIGGER
+
+CREATE TRIGGER after_delete_transaction
+AFTER DELETE ON account_transaction
+FOR EACH ROW
+BEGIN
+
+    INSERT INTO audit_log
+    (txn_id, action_type, old_amount, new_amount, action_date)
+    VALUES
+    (OLD.txn_id, 'DELETE', OLD.txn_amount, NULL, NOW());
+
+    UPDATE accounts
+    SET last_txn_date = (
+        SELECT MAX(txn_date)
+        FROM account_transaction
+        WHERE account_id = OLD.account_id
+    )
+    WHERE account_id = OLD.account_id;
+
+END //
+
+
+-- TASK 2: BEFORE UPDATE TRIGGER
+
+CREATE TRIGGER check_negative_balance
+BEFORE UPDATE ON accounts
+FOR EACH ROW
+BEGIN
+
+    IF NEW.account_type = 'SAVINGS'
+       AND NEW.balance < 0 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Savings balance cannot be negative';
+
+    END IF;
+
+END //
+
+DELIMITER ;
+
+
+-- TASK 3: BATCH UPDATE OF FIVE ACCOUNTS
+
+-- One account has insufficient balance.
+-- If one row violates the rule, the complete
+-- UPDATE statement is rolled back by InnoDB.
+
+DELIMITER //
+
+CREATE PROCEDURE test_batch_update()
+BEGIN
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SELECT 'Update failed. All five rows remain unchanged.'
+        AS Result;
+    END;
+
+    START TRANSACTION;
+
+    UPDATE accounts
+    SET balance = balance - 200
+    WHERE account_id BETWEEN 1 AND 5;
+
+    COMMIT;
+
+    SELECT 'All rows updated successfully' AS Result;
+
+END //
+
+DELIMITER ;
+
+CALL test_batch_update();
+
+
+-- TASK 5: TEST LAST TRANSACTION DATE
+
+-- INSERT TEST
+
+INSERT INTO account_transaction
+(account_id, txn_amount, txn_type, txn_date)
+VALUES
+(1, 500, 'DEPOSIT', '2026-11-28'),
+(1, 300, 'WITHDRAWAL', '2026-11-29');
+
+
+-- UPDATE TEST
+
+UPDATE account_transaction
+SET txn_date = '2026-11-30'
+WHERE txn_id = 1;
+
+
+-- DELETE TEST
+
+DELETE FROM account_transaction
+WHERE txn_id = 2;
+
+
+-- FINAL OUTPUT
+
+SELECT * FROM accounts;
+
+SELECT * FROM account_transaction;
+
+SELECT * FROM audit_log;
+
+SHOW TRIGGERS;
