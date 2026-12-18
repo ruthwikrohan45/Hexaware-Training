@@ -1,1 +1,1 @@
-report=daily-discharge
+report=monthly-discharge
