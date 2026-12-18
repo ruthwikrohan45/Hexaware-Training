@@ -1,2 +1,1 @@
 patient_id=required
-discharge_date=required
