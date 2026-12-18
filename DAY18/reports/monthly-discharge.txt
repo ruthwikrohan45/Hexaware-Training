@@ -1,0 +1,3 @@
+Monthly Discharge Summary
+Total discharges: 120
+Readmission rate: 5%
