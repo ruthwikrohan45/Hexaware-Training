@@ -1,0 +1,3 @@
+report=monthly-discharge
+format=PDF
+period=monthly
