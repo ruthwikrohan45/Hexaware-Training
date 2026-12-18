@@ -1,0 +1,21 @@
+HEALTHCARE REPORTING – GIT BRANCHING STRATEGY
+
+Recommended Strategy: GitFlow
+
+1. Why separate develop and feature branches?
+- The develop branch contains ongoing development work.
+- Feature branches allow developers to work on individual features separately.
+- This keeps the main development branch organized.
+
+2. Why use code review and testing before merging?
+- It helps identify errors before adding code to develop.
+- It improves code quality and application stability.
+- It reduces the chance of introducing bugs.
+
+3. Why use release branches and tags?
+- Release branches help prepare and test a version before release.
+- Git tags identify important versions such as v1.0.0.
+- They make it easier to track and return to previous releases.
+
+Conclusion:
+GitFlow is suitable for the Healthcare Reporting Repository because it provides organized development, safer integration, and better release management.
