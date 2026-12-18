@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">booking-service</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">BookingService.java</span></div><h1>BookingService.java</h1><pre class="source lang-java linenums">
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public class BookingService {
+
+    private final BookingDao bookingDao;
+    private final PaymentGateway paymentGateway;
+
+    public BookingService(BookingDao bookingDao,
+<span class="fc" id="L12">                          PaymentGateway paymentGateway) {</span>
+<span class="fc" id="L13">        this.bookingDao = bookingDao;</span>
+<span class="fc" id="L14">        this.paymentGateway = paymentGateway;</span>
+<span class="fc" id="L15">    }</span>
+
+    public Booking book(Booking booking) {
+
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (!isSeatAvailable(booking.getSeatNumber())) {</span>
+<span class="fc" id="L20">            throw new IllegalStateException(&quot;Seat not available&quot;);</span>
+        }
+
+<span class="fc" id="L23">        boolean payment = paymentGateway.makePayment(booking.getAmount());</span>
+
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (!payment) {</span>
+<span class="fc" id="L26">            throw new RuntimeException(&quot;Payment failed&quot;);</span>
+        }
+
+<span class="fc" id="L29">        return bookingDao.save(booking);</span>
+    }
+
+    public boolean isSeatAvailable(String seatNumber) {
+
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (seatNumber == null || seatNumber.isBlank()) {</span>
+<span class="fc" id="L35">            return false;</span>
+        }
+
+<span class="fc" id="L38">        return bookingDao.isSeatAvailable(seatNumber);</span>
+    }
+
+    public Optional&lt;Booking&gt; getBooking(Long id) {
+<span class="fc" id="L42">        return bookingDao.findById(id);</span>
+    }
+
+    public Stream&lt;Booking&gt; getBookingsAboveAmount(double amount) {
+<span class="fc" id="L46">        return bookingDao.findAll()</span>
+<span class="fc" id="L47">                .stream()</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                .filter(booking -&gt; booking.getAmount() &gt; amount);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
